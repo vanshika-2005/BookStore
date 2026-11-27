@@ -1,41 +1,26 @@
 import { NextRequest, NextResponse } from 'next/server';
 
 /**
- * Admin routes are checked against the backend's database-backed admin session.
- * The non-sensitive hint cookie is used only for the other protected-page redirects.
+ * These cookies are navigation hints only. Backend API routes perform the
+ * authoritative session and database-role checks; their HTTP-only auth cookie
+ * is scoped to the backend origin and is unavailable to this frontend middleware.
  */
 export async function middleware(request: NextRequest) {
   const pathname = request.nextUrl.pathname;
   const sessionHint = request.cookies.get('bookstore_session')?.value;
+  const roleHint = request.cookies.get('bookstore_role')?.value;
   const isAdminRoute = pathname === '/admin' || pathname.startsWith('/admin/');
 
   if (isAdminRoute) {
-    const apiBaseUrl = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:3001').replace(
-      /\/+$/,
-      ''
-    );
-    try {
-      const response = await fetch(`${apiBaseUrl}/api/admin/session`, {
-        headers: { cookie: request.headers.get('cookie') || '' },
-        cache: 'no-store',
-      });
-
-      if (response.status === 401) {
-        const loginUrl = new URL('/login', request.url);
-        loginUrl.searchParams.set('next', `${pathname}${request.nextUrl.search}`);
-        return NextResponse.redirect(loginUrl);
-      }
-      if (response.status === 403) {
-        return NextResponse.redirect(new URL('/home?forbidden=admin', request.url));
-      }
-      if (!response.ok) {
-        return new NextResponse('Unable to verify administrator access.', { status: 503 });
-      }
-    } catch {
-      return new NextResponse('Unable to verify administrator access.', { status: 503 });
+    if (!sessionHint) {
+      const loginUrl = new URL('/login', request.url);
+      loginUrl.searchParams.set('next', `${pathname}${request.nextUrl.search}`);
+      return NextResponse.redirect(loginUrl);
     }
 
-    return NextResponse.next();
+    return roleHint === 'admin'
+      ? NextResponse.next()
+      : NextResponse.redirect(new URL('/home?forbidden=admin', request.url));
   }
 
   if (!sessionHint) {

@@ -1,5 +1,5 @@
-import StorefrontPage from '@/components/home/HomePage';
+import BookCatalog from '@/components/books/BookCatalog';
 
 export default function HomePage() {
-  return <StorefrontPage />;
+  return <BookCatalog />;
 }

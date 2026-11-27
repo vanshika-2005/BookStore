@@ -27,7 +27,7 @@ describe('frontend route middleware', () => {
     const location = new URL(response.headers.get('location') || '');
 
     expect(response.status).toBe(307);
-    expect(location.pathname).toBe('/home');
+    expect(location.pathname).toBe('/books');
     expect(location.searchParams.get('forbidden')).toBe('admin');
   });
 

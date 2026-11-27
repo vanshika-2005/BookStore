@@ -20,7 +20,7 @@ export async function middleware(request: NextRequest) {
 
     return roleHint === 'admin'
       ? NextResponse.next()
-      : NextResponse.redirect(new URL('/home?forbidden=admin', request.url));
+      : NextResponse.redirect(new URL('/books?forbidden=admin', request.url));
   }
 
   if (!sessionHint) {
